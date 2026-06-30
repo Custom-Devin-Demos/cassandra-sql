@@ -157,16 +157,18 @@ public void testSimpleInnerJoin() {
 **Location**: `src/test/java/com/geico/poc/cassandrasql/`
 
 **Files**:
-- `TransactionTest.java` (if exists) - Basic transaction semantics
-- `TransactionIsolationTest.java` (if exists) - Isolation verification
-- `ConcurrentTransactionTest.java` (if exists) - Concurrent scenarios
+- `kv/SimpleTransactionTest.java` - Basic transaction semantics
+- `kv/TransactionAtomicityTest.java` - Atomicity / snapshot isolation
+- `kv/TransactionIsolationIntegrationTest.java` - Rollback, read consistency, no-dirty-reads (added)
+- `kv/ConcurrentWriteIntegrationTest.java` - Deterministic concurrent-write scenarios (added)
 
 **Coverage**:
 - ✅ BEGIN, COMMIT, ROLLBACK
 - ✅ Multi-statement transactions
-- ✅ Transaction isolation
+- ✅ Transaction isolation (read consistency, no dirty reads)
 - ✅ Lock conflicts
-- ⚠️ Concurrent transactions (limited)
+- ✅ Concurrent writes (same-row conflict invariants, no lost updates) — `kv/ConcurrentWriteIntegrationTest.java`
+- ✅ Rollback scenarios — `kv/TransactionIsolationIntegrationTest.java`
 - ⚠️ Distributed transactions (limited)
 - ❌ Deadlock scenarios (not tested)
 
@@ -191,15 +193,19 @@ public void testTransactionRollback() {
 **Location**: `src/test/java/com/geico/poc/cassandrasql/`
 
 **Files**:
-- `AggregationTest.java` (if exists)
-- Various integration tests
+- `GroupByTest.java`, `HavingTest.java`
+- `kv/AggregateColumnTest.java`, `kv/AggregationWhereClauseTest.java`
+- `GroupByEdgeCaseTest.java` - NULL grouping, empty groups, multi-column grouping (added)
+- `HavingClauseIntegrationTest.java` - HAVING with WHERE/GROUP BY, empty-result HAVING (added)
+- `MultiColumnAggregationTest.java` - COUNT/SUM/AVG/MIN/MAX combinations (added)
 
 **Coverage**:
 - ✅ COUNT, SUM, AVG, MIN, MAX
-- ✅ GROUP BY
-- ✅ HAVING
+- ✅ GROUP BY (incl. NULL grouping, empty groups, multi-column) — `GroupByEdgeCaseTest.java`
+- ✅ HAVING (incl. combined with WHERE/GROUP BY) — `HavingClauseIntegrationTest.java`
 - ✅ DISTINCT
-- ⚠️ Complex aggregations (limited)
+- ✅ Multi-column aggregations — `MultiColumnAggregationTest.java`
+- ⚠️ HAVING referencing an aggregate absent from the SELECT list (resolves to empty group set — documented in test)
 - ❌ Window functions (not supported)
 
 ### 5. Subquery Tests
@@ -209,15 +215,19 @@ public void testTransactionRollback() {
 **Location**: `src/test/java/com/geico/poc/cassandrasql/`
 
 **Files**:
-- `SubqueryTest.java` (if exists)
-- Various integration tests
+- `SubqueryEnhancedTest.java`, `kv/FromSubqueryTest.java`
+- `ComplexSubqueryIntegrationTest.java` - scalar/IN/EXISTS/correlated subqueries (added)
+- `NestedSelectIntegrationTest.java` - derived tables / nested SELECT (added)
+- `CteIntegrationTest.java` - Common Table Expressions (WITH) behavior (added)
 
 **Coverage**:
 - ✅ Scalar subqueries
 - ✅ IN subqueries
 - ✅ EXISTS subqueries
-- ✅ Correlated subqueries
-- ⚠️ Complex nested subqueries (limited)
+- ✅ Correlated subqueries (in supported positions; SELECT-list correlated subqueries documented as unsupported)
+- ✅ Nested SELECT / derived tables (single level) — `NestedSelectIntegrationTest.java`
+- ⚠️ Two-level nested derived tables, derived table joined to base table (documented as limitations)
+- ⚠️ Common Table Expressions (WITH) — asserted behavior documented in `CteIntegrationTest.java`
 
 ### 6. Schema Operation Tests
 
@@ -227,8 +237,8 @@ public void testTransactionRollback() {
 
 **Files**:
 - `LazyDropTest.java` - DROP TABLE and TRUNCATE
-- `IndexTest.java` (if exists) - CREATE/DROP INDEX
-- `ViewTest.java` (if exists) - CREATE/DROP VIEW
+- `SecondaryIndexTest.java`, `kv/MultiColumnIndexTest.java` - CREATE/DROP INDEX
+- `MaterializedViewTest.java` - CREATE/DROP VIEW
 
 **Coverage**:
 - ✅ CREATE/DROP TABLE
@@ -237,7 +247,7 @@ public void testTransactionRollback() {
 - ✅ Table recreation after DROP
 - ✅ Lazy drop with vacuum
 - ⚠️ ALTER TABLE (limited)
-- ⚠️ Complex constraints (limited)
+- ⚠️ Complex constraints (limited — see Constraint & Index Tests below)
 
 **Example** (LazyDropTest):
 ```java
@@ -256,6 +266,27 @@ public void testRecreateTableAfterDrop() {
     assertNotEquals(originalId, recreated.getTableId()); // Different ID
 }
 ```
+
+### Constraint & Index Tests
+
+**Purpose**: Verify UNIQUE constraints, foreign keys, and index-based query plans
+
+**Location**: `src/test/java/com/geico/poc/cassandrasql/kv/`
+
+**Files**:
+- `kv/ForeignKeyConstraintTest.java` - existing FK status
+- `kv/UniqueConstraintIntegrationTest.java` - UNIQUE constraint enforcement (added)
+- `kv/ForeignKeyIntegrationTest.java` - FK declaration & referential behavior (added)
+- `kv/IndexUsageIntegrationTest.java` - CREATE INDEX, pg_index catalog, EXPLAIN index usage (added)
+
+**Coverage**:
+- ✅ UNIQUE constraint: duplicate INSERT/UPDATE rejected — `kv/UniqueConstraintIntegrationTest.java`
+- ✅ Index creation registered in `pg_index`; index usage surfaced via EXPLAIN — `kv/IndexUsageIntegrationTest.java`
+- ✅ Composite / multi-column index creation
+- ⚠️ Foreign keys: declared but **not enforced** — actual (non-enforcing) behavior asserted and documented in `kv/ForeignKeyIntegrationTest.java`
+- ⚠️ `CREATE UNIQUE INDEX` does not enforce uniqueness (parsed as plain CREATE INDEX) — documented in test
+- ⚠️ `DROP INDEX <name>` statement not routed — documented in test
+- ⚠️ EXPLAIN index selection is best-effort textual, not optimizer-driven — documented in test
 
 ### 7. Catalog Tests
 
@@ -373,8 +404,8 @@ cassandra-sql:
 
 ### Test Statistics
 
-- **Total test files**: ~106
-- **Total test methods**: ~500+ (estimated)
+- **Total test files**: ~117 (11 new integration test classes added)
+- **Total test methods**: ~590+ (estimated; 86 new test methods added)
 - **Passing tests**: Most (exact count varies)
 - **Known failing tests**: Some (documented in test files)
 
@@ -416,14 +447,17 @@ cassandra-sql:
 - ✅ Basic transactions
 - ✅ Schema operations (CREATE, DROP)
 - ✅ Lazy drop and vacuum
+- ✅ Complex queries — subqueries (scalar/IN/EXISTS/correlated) and nested SELECT / derived tables
+- ✅ Aggregations with GROUP BY (NULL grouping, empty/multi-column groups), HAVING, and multi-column aggregations
+- ✅ Transaction isolation — rollback, read consistency, concurrent writes (deterministic, invariant-based)
+- ✅ Index usage — index registration in `pg_index` and EXPLAIN-based index selection
+- ✅ UNIQUE constraint enforcement
 
 ### What's Partially Tested
 
-- ⚠️ Complex queries (subqueries, CTEs)
-- ⚠️ Aggregations with GROUP BY
-- ⚠️ Transaction isolation
-- ⚠️ Index usage
-- ⚠️ Constraint enforcement
+- ⚠️ Common Table Expressions (WITH) — behavior asserted/documented (see `CteIntegrationTest.java`)
+- ⚠️ Constraint enforcement — foreign keys declared but not enforced; `CREATE UNIQUE INDEX` not enforced (documented in tests)
+- ⚠️ Distributed transactions and deadlock scenarios
 
 ### What's NOT Tested
 
