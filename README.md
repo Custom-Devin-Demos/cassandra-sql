@@ -158,7 +158,7 @@ See [docs/SQL_GRAMMAR.md](docs/SQL_GRAMMAR.md) for detailed implementation statu
 - ✅ SELECT with WHERE, ORDER BY, LIMIT, OFFSET
 - ✅ INSERT, UPDATE, DELETE
 - ✅ INNER JOIN, LEFT JOIN, RIGHT JOIN, FULL OUTER JOIN
-- ✅ Subqueries (correlated and uncorrelated) - see [`kv/FromSubqueryTest.java`](src/test/java/com/geico/poc/cassandrasql/kv/FromSubqueryTest.java) and [`SubqueryEnhancedTest.java`](src/test/java/com/geico/poc/cassandrasql/SubqueryEnhancedTest.java)
+- ✅ Subqueries (correlated and uncorrelated) - see [`kv/FromSubqueryTest.java`](src/test/java/com/geico/poc/cassandrasql/kv/FromSubqueryTest.java), [`SubqueryEnhancedTest.java`](src/test/java/com/geico/poc/cassandrasql/SubqueryEnhancedTest.java), [`ComplexSubqueryIntegrationTest.java`](src/test/java/com/geico/poc/cassandrasql/ComplexSubqueryIntegrationTest.java), and [`NestedSelectIntegrationTest.java`](src/test/java/com/geico/poc/cassandrasql/NestedSelectIntegrationTest.java)
 - ✅ UNION, UNION ALL - see [`kv/UnionQueryTest.java`](src/test/java/com/geico/poc/cassandrasql/kv/UnionQueryTest.java)
 - ✅ Common Table Expressions (WITH) - see [`kv/DemoScriptFeaturesTest.java`](src/test/java/com/geico/poc/cassandrasql/kv/DemoScriptFeaturesTest.java)
 
@@ -171,19 +171,19 @@ See [docs/SQL_GRAMMAR.md](docs/SQL_GRAMMAR.md) for detailed implementation statu
 - ✅ ENUM (custom types)
 
 **Aggregations**:
-- ✅ COUNT, SUM, AVG, MIN, MAX
-- ✅ GROUP BY, HAVING
+- ✅ COUNT, SUM, AVG, MIN, MAX - see [`MultiColumnAggregationTest.java`](src/test/java/com/geico/poc/cassandrasql/MultiColumnAggregationTest.java)
+- ✅ GROUP BY, HAVING - see [`GroupByEdgeCaseTest.java`](src/test/java/com/geico/poc/cassandrasql/GroupByEdgeCaseTest.java) and [`HavingClauseIntegrationTest.java`](src/test/java/com/geico/poc/cassandrasql/HavingClauseIntegrationTest.java)
 - ✅ DISTINCT
 
 **Transactions**:
 - ✅ BEGIN, COMMIT, ROLLBACK - see [`kv/SimpleTransactionTest.java`](src/test/java/com/geico/poc/cassandrasql/kv/SimpleTransactionTest.java)
 - ✅ Multi-statement transactions - see [`kv/TransactionAtomicityTest.testMultiKeyAtomicity()`](src/test/java/com/geico/poc/cassandrasql/kv/TransactionAtomicityTest.java)
-- ✅ Serializable isolation level - see [`kv/TransactionAtomicityTest.testSnapshotIsolation()`](src/test/java/com/geico/poc/cassandrasql/kv/TransactionAtomicityTest.java)
+- ✅ Serializable isolation level - see [`kv/TransactionAtomicityTest.testSnapshotIsolation()`](src/test/java/com/geico/poc/cassandrasql/kv/TransactionAtomicityTest.java), [`kv/TransactionIsolationIntegrationTest.java`](src/test/java/com/geico/poc/cassandrasql/kv/TransactionIsolationIntegrationTest.java), and [`kv/ConcurrentWriteIntegrationTest.java`](src/test/java/com/geico/poc/cassandrasql/kv/ConcurrentWriteIntegrationTest.java)
 
 ### Not Supported / Incomplete
 
 - ❌ **Authentication** - Deliberately excluded so you don't use this in production
-- ❌ **Foreign keys** - Constraints defined but not enforced (see [`kv/ForeignKeyConstraintTest.java`](src/test/java/com/geico/poc/cassandrasql/kv/ForeignKeyConstraintTest.java) for current status)
+- ❌ **Foreign keys** - Constraints defined but not enforced (see [`kv/ForeignKeyConstraintTest.java`](src/test/java/com/geico/poc/cassandrasql/kv/ForeignKeyConstraintTest.java) and [`kv/ForeignKeyIntegrationTest.java`](src/test/java/com/geico/poc/cassandrasql/kv/ForeignKeyIntegrationTest.java) for current status)
 - ❌ **Triggers** - Not implemented
 - ❌ **Stored procedures** - Not implemented
 - ❌ **Window functions** - Parsed but not executed (see [`window/WindowFunctionTest.java`](src/test/java/com/geico/poc/cassandrasql/window/WindowFunctionTest.java))
